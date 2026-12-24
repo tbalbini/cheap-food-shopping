@@ -26,35 +26,24 @@ Compara **Plaza Vea, Wong, Metro, Vivanda y Tottus**.
 ## Arquitectura
 
 ```mermaid
-flowchart LR
-    U["Navegador<br/>web/index.html"]
+flowchart TD
+    U["<b>Navegador</b><br/>web/index.html"]
+    F["<b>Wikipedia</b><br/>Wikimedia Commons"]
+    S["<b>Servidor FastAPI en Modal</b><br/>app.py y servidor.py"]
+    D[("<b>Caché</b><br/>modal.Dict")]
+    C["<b>Claude</b><br/>cocina.py"]
+    T["<b>5 supermercados</b><br/>tiendas.py"]
 
-    subgraph M["Modal"]
-        S["FastAPI<br/>servidor.py"]
-        D[("modal.Dict<br/>recetas y precios")]
-        K["Secret<br/>API key y contraseña"]
-    end
-
-    C["Claude<br/>cocina.py"]
-
-    subgraph T["Supermercados: tiendas.py"]
-        V["Plaza Vea, Wong y Metro<br/>API de catálogo VTEX"]
-        W["Vivanda y Tottus<br/>página de búsqueda"]
-    end
-
-    F["Wikipedia y<br/>Wikimedia Commons"]
-
-    U -->|"plato y porciones"| S
-    S <--> D
-    K -.-> S
-    S -->|"escribir receta y<br/>filtrar productos"| C
-    S -->|"buscar precios"| V
-    S -->|"buscar precios"| W
     U -->|"foto del plato"| F
-    U -.->|"fotos de productos"| T
+    U -->|"plato y porciones"| S
+    S <-->|"recetas y precios"| D
+    S -->|"escribir receta y<br/>filtrar productos"| C
+    S -->|"buscar productos<br/>y precios"| T
 ```
 
-La foto del plato se pide desde el navegador porque Wikipedia rechazó las consultas hechas desde Modal.
+Los precios de Plaza Vea, Wong y Metro salen de la API de catálogo de VTEX, la plataforma que usan sus webs. Los de Vivanda y Tottus se leen de sus páginas de búsqueda. La API key y la contraseña se guardan en un Secret de Modal, fuera del código.
+
+Las fotos de productos las carga el navegador directamente desde cada supermercado. La foto del plato también se pide desde ahí, porque Wikipedia rechazó las consultas hechas desde Modal.
 
 ## Cómo funciona una búsqueda
 
