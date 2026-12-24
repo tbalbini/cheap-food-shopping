@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>¿Dónde cocino más barato?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap">
+<style>
+  /* Colores del mercado: maíz morado para el texto y los datos, ají amarillo para el mejor precio. */
+  :root {
+    color-scheme: light dark;
+    --fondo: light-dark(#ffffff, #190f1b);
+    --panel: light-dark(#f7f3f8, #251828);
+    --texto: light-dark(#2b1230, #f4ecf5);
+    --suave: light-dark(#6d5872, #b9a6bd);
+    --linea: light-dark(#e6dce8, #3d2b41);
+    --morado: light-dark(#5b1f66, #c58fd0);
+    --sobre-morado: light-dark(#ffffff, #190f1b);
+    --resto: light-dark(#d9c3de, #573a5e);
+    --aji: #ffc72c;
+    --sobre-aji: #2b1230;
+    --error: light-dark(#a3220f, #ffa090);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--fondo); color: var(--texto); font: 400 1rem/1.5 "Bricolage Grotesque", system-ui, sans-serif; }
+  main { max-width: 1240px; margin: 0 auto; padding: 48px 24px 80px; }
+  h1, h2, h3, p, figure, ol { margin: 0; }
+  h1 { font-size: clamp(2rem, 5vw, 3.25rem); font-weight: 800; line-height: 1.02; letter-spacing: -.03em; text-wrap: balance; }
+  h2 { font-size: clamp(1.6rem, 3vw, 2.25rem); font-weight: 750; line-height: 1.1; letter-spacing: -.02em; text-wrap: balance; }
+  h3 { font-size: 1.25rem; font-weight: 700; }
+  .suave { color: var(--suave); }
+  .bajada { color: var(--suave); margin-top: 10px; max-width: 56ch; }
+  :focus-visible { outline: 3px solid var(--aji); outline-offset: 2px; }
+
+  /* Buscador */
+  form { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-top: 28px; }
+  .campo { display: grid; gap: 6px; font-size: .9rem; font-weight: 600; }
+  .campo.plato { flex: 1 1 280px; max-width: 520px; }
+  input[type=text], input[type=number] { font: inherit; font-size: 1.05rem; font-weight: 400; height: 52px; padding: 0 16px; width: 100%; color: var(--texto); background: var(--panel); border: 1.5px solid var(--linea); border-radius: 10px; }
+  input::placeholder { color: var(--suave); }
+  .campo.porciones { width: 104px; }
+  button { font: inherit; cursor: pointer; }
+  .principal { height: 52px; padding: 0 26px; font-weight: 700; color: var(--sobre-morado); background: var(--morado); border: 0; border-radius: 10px; }
+  .principal:disabled { opacity: .55; cursor: progress; }
+  .ideas { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 16px; font-size: .9rem; }
+  .ideas button { padding: 7px 14px; color: var(--texto); background: none; border: 1.5px solid var(--linea); border-radius: 99px; }
+  .ideas button:hover { border-color: var(--morado); }
+  #estado { margin-top: 20px; font-weight: 600; }
+  #estado:empty { display: none; }
+  #estado.error { color: var(--error); }
+
+  /* Plato y resultado */
+  .resumen { display: grid; gap: 28px 40px; margin-top: 44px; align-items: center; }
+  .resumen.con-foto { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+  figure img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 16px; background: var(--panel); }
+  figcaption { margin-top: 8px; font-size: .8rem; color: var(--suave); }
+  figcaption a { color: inherit; }
+  #veredicto { margin-top: 14px; display: grid; gap: 6px; }
+  #veredicto strong { font-size: 1.2rem; }
+  .etiqueta { display: inline-block; padding: 1px 9px; font-weight: 750; font-variant-numeric: tabular-nums; color: var(--sobre-aji); background: var(--aji); border-radius: 5px; }
+
+  .ranking { list-style: none; padding: 0; margin-top: 22px; display: grid; gap: 12px; }
+  .ranking li { display: grid; grid-template-columns: 88px minmax(0, 1fr) 104px; gap: 4px 14px; align-items: center; }
+  .ranking .tienda { font-weight: 650; }
+  .ranking .monto { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .ranking small { grid-column: 2 / -1; color: var(--suave); }
+  .barra { display: flex; height: 18px; border-radius: 4px; overflow: hidden; background: var(--resto); }
+  .barra i { background: var(--morado); }
+  .leyenda { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 14px; font-size: .85rem; color: var(--suave); }
+  .leyenda span::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 7px; border-radius: 2px; background: var(--morado); }
+  .leyenda span + span::before { background: var(--resto); }
+
+  /* Productos */
+  .productos { margin-top: 56px; }
+  .productos > p { margin-top: 4px; }
+  .selector { display: none; }
+  .marco { margin-top: 18px; overflow-x: auto; }
+  table { width: 100%; min-width: 940px; border-collapse: collapse; table-layout: fixed; }
+  th, td { text-align: left; vertical-align: top; padding: 16px 12px; border-bottom: 1px solid var(--linea); }
+  th:first-child { width: 184px; padding-left: 0; }
+  thead th { padding-block: 12px; font-weight: 700; background: var(--fondo); border-bottom: 2px solid var(--texto); }
+  thead span { display: block; font-weight: 400; font-size: .9rem; font-variant-numeric: tabular-nums; color: var(--suave); }
+  tbody th { font-weight: 400; }
+  tbody label { display: flex; gap: 10px; cursor: pointer; }
+  tbody label strong { display: block; font-weight: 650; line-height: 1.3; }
+  tbody label input { flex: none; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--morado); }
+  .foto { display: grid; place-items: center; width: 100%; max-width: 132px; aspect-ratio: 1; margin-bottom: 10px; padding: 6px; background: #ffffff; border: 1px solid var(--linea); border-radius: 10px; font-size: .75rem; color: #6d5872; text-align: center; }
+  .foto img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+  .precio { font-size: 1.15rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+  td a { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; margin-top: 4px; font-size: .88rem; line-height: 1.35; color: inherit; text-decoration: none; }
+  td a:hover { text-decoration: underline; }
+  td small { display: block; margin-top: 4px; font-size: .8rem; color: var(--suave); }
+  tr.fuera td, tr.fuera label > span { opacity: .45; }
+  .hueso { border-radius: 10px; background: var(--panel); animation: latir 1.4s ease-in-out infinite; }
+  td .hueso { width: 100%; max-width: 132px; aspect-ratio: 1; }
+  .ranking .hueso { grid-column: 1 / -1; height: 18px; border-radius: 4px; }
+  @keyframes latir { 50% { opacity: .45; } }
+  .nota { margin-top: 24px; font-size: .88rem; color: var(--suave); max-width: 78ch; }
+
+  .solo-celular { display: none; }
+
+  @media (min-width: 1000px) {
+    .marco { overflow: visible; }
+    thead th { position: sticky; top: 0; z-index: 1; }
+  }
+  @media (max-width: 760px) {
+    main { padding: 32px 16px 64px; }
+    .campo.plato { flex-basis: 100%; }
+    .principal { flex: 1; }
+    .resumen.con-foto { grid-template-columns: minmax(0, 1fr); }
+    /* En el celular se ve una tienda a la vez. */
+    .selector { display: flex; gap: 8px; margin: 18px -16px 0; padding: 4px 16px; overflow-x: auto; }
+    .selector button { flex: none; padding: 8px 14px; text-align: left; line-height: 1.25; color: var(--texto); background: none; border: 1.5px solid var(--linea); border-radius: 10px; }
+    .selector button[aria-pressed=true] { color: var(--sobre-morado); background: var(--morado); border-color: var(--morado); }
+    .selector span { display: block; font-size: .85rem; font-variant-numeric: tabular-nums; }
+    .marco { overflow: visible; margin-top: 8px; }
+    table { min-width: 0; }
+    thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    td:not(.activa) { display: none; }
+    th:first-child { width: 42%; }
+    td { padding-right: 0; }
+    td .solo-celular { display: block; }
+  }
+  @media (prefers-reduced-motion: reduce) { .hueso { animation: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>¿Dónde cocino más barato?</h1>
+  <p class="bajada">Escribe un plato y te decimos qué comprar y cuánto cuesta en Plaza Vea, Wong, Metro, Vivanda y Tottus.</p>
+
+  <form id="formulario">
+    <label class="campo plato">Plato
+      <input type="text" id="plato" placeholder="Lomo saltado" minlength="2" maxlength="80" required autofocus>
+    </label>
+    <label class="campo porciones">Porciones
+      <input type="number" id="porciones" value="4" min="1" max="20" required>
+    </label>
+    <button class="principal" id="boton">Comparar precios</button>
+  </form>
+  <div class="ideas" id="ideas">
+    <span class="suave">Prueba con</span>
+    <button type="button">Lomo saltado</button>
+    <button type="button">Ají de gallina</button>
+    <button type="button">Ceviche</button>
+    <button type="button">Papa a la huancaína</button>
+  </div>
+  <p id="estado" role="status"></p>
+
+  <div id="resultado" hidden>
+    <section class="resumen" id="resumen">
+      <figure id="figura" hidden>
+        <img id="foto-plato" alt="" referrerpolicy="no-referrer">
+        <figcaption>Foto referencial: <a id="credito" target="_blank" rel="noopener noreferrer"></a></figcaption>
+      </figure>
+      <div>
+        <h2 id="titulo"></h2>
+        <p class="suave" id="subtitulo"></p>
+        <div id="veredicto" aria-live="polite"></div>
+        <ol class="ranking" id="ranking"></ol>
+        <p class="leyenda" id="leyenda"><span>Lo que usa la receta</span><span>Lo que te sobra</span></p>
+      </div>
+    </section>
+
+    <section class="productos">
+      <h3>Lista de compras</h3>
+      <p class="suave">Desmarca lo que ya tienes en casa y recalculamos.</p>
+      <div class="selector" id="selector" role="group" aria-label="Tienda que quieres ver"></div>
+      <div class="marco">
+        <table>
+          <thead><tr id="cabecera"></tr></thead>
+          <tbody id="filas"></tbody>
+        </table>
+      </div>
+      <p class="nota">El total es lo que pagarías en caja por envases completos y pesos mínimos, sin contar el envío. Los precios y las fotos son los que cada web muestra por defecto; pueden cambiar según tu distrito.</p>
+    </section>
+  </div>
+</main>
+
+<script>
+const TIENDAS = ["Plaza Vea", "Wong", "Metro", "Vivanda", "Tottus"];
+const $ = (id) => document.getElementById(id);
+const soles = (n) => "S/\u00a0" + n.toFixed(2);
+// { plato, porciones, ingredientes, incluidos, activa, tiendas, con_fallas }; tiendas es null mientras carga.
+let datos = null;
+
+function nodo(etiqueta, texto, clase) {
+  const n = document.createElement(etiqueta);
+  if (texto !== undefined) n.textContent = texto;
+  if (clase) n.className = clase;
+  return n;
+}
+
+async function pedir(ruta, cuerpo) {
+  const r = await fetch(ruta, cuerpo && {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(cuerpo),
+  });
+  const json = await r.json().catch(() => null);
+  if (!r.ok) {
+    throw new Error(typeof json?.detail === "string" ? json.detail : "Algo falló. Intenta otra vez.");
+  }
+  return json;
+}
+
+function estado(texto, esError = false) {
+  $("estado").textContent = texto;
+  $("estado").classList.toggle("error", esError);
+}
+
+const faltantes = (n) => (n === 1 ? "falta 1 producto" : `faltan ${n} productos`);
+
+function calcularTotales() {
+  return TIENDAS.map((tienda) => {
+    const usadas = datos.tiendas[tienda].filter((_, i) => datos.incluidos[i]);
+    return {
+      tienda,
+      total: usadas.reduce((s, c) => s + (c ? c.costo : 0), 0),
+      usado: usadas.reduce((s, c) => s + (c ? c.usado : 0), 0),
+      faltan: usadas.filter((c) => !c).length,
+      hay: usadas.filter(Boolean).length,
+    };
+  });
+}
+
+// Primero las tiendas con la lista más completa: si no, ganaría la que tiene menos cosas.
+function ordenar(totales) {
+  return totales.filter((t) => t.hay).sort((a, b) => a.faltan - b.faltan || a.total - b.total);
+}
+
+function pintarVeredicto(orden) {
+  const caja = $("veredicto");
+  caja.replaceChildren();
+  if (!orden.length) {
+    caja.append(nodo("strong", datos.incluidos.some(Boolean) ? "No encontramos estos productos." : "Ya tienes todo en casa."));
+    return;
+  }
+  const mejor = orden[0];
+  const rivales = orden.filter((t) => t.faltan === mejor.faltan);
+  const titular = nodo("strong", `Compra en ${mejor.tienda} por `);
+  titular.append(nodo("span", soles(mejor.total), "etiqueta"));
+  caja.append(titular);
+
+  const partes = [];
+  if (mejor.faltan) partes.push(`Ojo: le ${faltantes(mejor.faltan)}.`);
+  const peor = rivales.at(-1);
+  if (peor.total - mejor.total >= 0.01) partes.push(`Ahorras ${soles(peor.total - mejor.total)} frente a ${peor.tienda}.`);
+  const rinde = rivales.reduce((a, b) => (b.usado < a.usado - 0.005 ? b : a));
+  if (rinde !== mejor) partes.push(`Si aprovechas lo que sobra, ${rinde.tienda} rinde más.`);
+  if (partes.length) caja.append(nodo("p", partes.join(" ")));
+  if (datos.con_fallas.length) {
+    caja.append(nodo("p", `Algunas búsquedas fallaron en ${datos.con_fallas.join(", ")}: puede que sí tengan lo que falta.`, "suave"));
+  }
+}
+
+function pintarRanking(orden) {
+  const maximo = Math.max(...orden.map((t) => t.total));
+  $("leyenda").hidden = !orden.length;
+  $("ranking").replaceChildren(...orden.map((t, i) => {
+    const fila = nodo("li");
+    const barra = nodo("div", undefined, "barra");
+    barra.style.width = `${(t.total / maximo) * 100}%`;
+    barra.role = "img";
+    barra.ariaLabel = `La receta usa ${soles(t.usado)} de ${soles(t.total)}`;
+    const usado = nodo("i");
+    usado.style.width = `${Math.min(100, (t.usado / t.total) * 100)}%`;
+    barra.append(usado);
+    const monto = nodo("span", undefined, "monto");
+    monto.append(nodo("span", soles(t.total), i === 0 ? "etiqueta" : ""));
+    fila.append(nodo("span", t.tienda, "tienda"), barra, monto);
+    if (t.faltan) fila.append(nodo("small", `Le ${faltantes(t.faltan)}`));
+    return fila;
+  }));
+}
+
+function pintarProducto(celda, compra, esMenor) {
+  const marco = nodo("div", undefined, "foto");
+  if (compra.imagen.startsWith("https://")) {
+    const img = nodo("img");
+    img.alt = "";
+    img.loading = "lazy";
+    img.referrerPolicy = "no-referrer";
+    img.addEventListener("error", () => marco.replaceChildren("Sin foto"));
+    img.src = compra.imagen;
+    marco.append(img);
+  } else {
+    marco.textContent = "Sin foto";
+  }
+  const enlace = nodo("a", compra.producto);
+  if (compra.url.startsWith("https://")) enlace.href = compra.url;
+  enlace.title = compra.producto;
+  enlace.target = "_blank";
+  enlace.rel = "noopener noreferrer";
+  celda.append(marco, nodo("span", soles(compra.costo), esMenor ? "precio etiqueta" : "precio"), enlace, nodo("small", compra.detalle));
+}
+
+function pintarFila(ing, i) {
+  const fila = nodo("tr");
+  fila.classList.toggle("fuera", !datos.incluidos[i]);
+
+  const cabeza = nodo("th");
+  cabeza.scope = "row";
+  const etiqueta = nodo("label");
+  const casilla = nodo("input");
+  casilla.type = "checkbox";
+  casilla.checked = datos.incluidos[i];
+  casilla.disabled = !datos.tiendas;
+  casilla.addEventListener("change", () => {
+    datos.incluidos[i] = casilla.checked;
+    fila.classList.toggle("fuera", !casilla.checked);
+    pintarTotales();
+  });
+  const texto = nodo("span");
+  texto.append(nodo("strong", ing.nombre), nodo("span", `${ing.cantidad} ${ing.unidad}`, "suave"));
+  etiqueta.append(casilla, texto);
+  cabeza.append(etiqueta);
+  fila.append(cabeza);
+
+  const costos = datos.tiendas ? TIENDAS.map((t) => datos.tiendas[t][i]?.costo ?? Infinity) : [];
+  const menor = Math.min(...costos);
+  TIENDAS.forEach((tienda, j) => {
+    const celda = nodo("td");
+    celda.dataset.tienda = tienda;
+    celda.classList.toggle("activa", tienda === datos.activa);
+    if (!datos.tiendas) {
+      celda.append(nodo("div", undefined, "hueso"));
+    } else if (datos.tiendas[tienda][i]) {
+      pintarProducto(celda, datos.tiendas[tienda][i], costos[j] === menor);
+      if (costos[j] > menor) {
+        const otra = nodo("small", `Más barato en ${TIENDAS[costos.indexOf(menor)]}: ${soles(menor)}`, "solo-celular");
+        celda.append(otra);
+      }
+    } else {
+      celda.append(nodo("span", "No encontrado", "suave"));
+    }
+    fila.append(celda);
+  });
+  return fila;
+}
+
+function verTienda(tienda) {
+  datos.activa = tienda;
+  for (const c of $("filas").querySelectorAll("td")) c.classList.toggle("activa", c.dataset.tienda === tienda);
+  for (const b of $("selector").children) b.ariaPressed = String(b.dataset.tienda === tienda);
+}
+
+// Lo que cambia al marcar o desmarcar ingredientes.
+function pintarTotales() {
+  const totales = datos.tiendas && calcularTotales();
+  const monto = (i) => (!totales ? "Buscando…" : totales[i].hay ? soles(totales[i].total) : "—");
+
+  const ingrediente = nodo("th", "Ingrediente");
+  ingrediente.scope = "col";
+  $("cabecera").replaceChildren(ingrediente, ...TIENDAS.map((t, i) => {
+    const th = nodo("th", t);
+    th.scope = "col";
+    th.append(nodo("span", monto(i)));
+    return th;
+  }));
+  $("selector").replaceChildren(...TIENDAS.map((t, i) => {
+    const b = nodo("button", t);
+    b.type = "button";
+    b.dataset.tienda = t;
+    b.ariaPressed = String(t === datos.activa);
+    b.append(nodo("span", monto(i)));
+    b.addEventListener("click", () => verTienda(t));
+    return b;
+  }));
+
+  if (totales) {
+    const orden = ordenar(totales);
+    pintarVeredicto(orden);
+    pintarRanking(orden);
+  } else {
+    $("veredicto").replaceChildren();
+    $("leyenda").hidden = true;
+    $("ranking").replaceChildren(...TIENDAS.map(() => {
+      const li = nodo("li");
+      li.append(nodo("div", undefined, "hueso"));
+      return li;
+    }));
+  }
+}
+
+function pintarTodo() {
+  $("titulo").textContent = datos.plato;
+  $("subtitulo").textContent = `Para ${datos.porciones} ${datos.porciones === 1 ? "porción" : "porciones"}, ${datos.ingredientes.length} ingredientes`;
+  pintarTotales();
+  $("filas").replaceChildren(...datos.ingredientes.map(pintarFila));
+  $("resultado").hidden = false;
+}
+
+// --- Foto del plato ---
+// Se consulta desde el navegador: Wikipedia lo permite, pero rechaza a servidores sin identificar.
+
+const CONECTORES = new Set(["a", "al", "con", "de", "del", "e", "el", "en", "la", "las", "los", "y"]);
+
+function palabras(texto) {
+  const simple = texto.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  const raices = (simple.match(/[a-z]+/g) ?? []).map((p) => p.replace(/e?s$/, ""));
+  return new Set(raices.filter((p) => !CONECTORES.has(p)));
+}
+
+// Evita fotos de otro plato: el nombre debe contener todas las palabras del plato.
+function corresponde(plato, nombre) {
+  const buscadas = palabras(plato);
+  const delNombre = palabras(nombre);
+  return buscadas.size > 0 && [...buscadas].every((p) => delNombre.has(p));
+}
+
+async function wiki(sitio, parametros) {
+  const consulta = new URLSearchParams({
+    action: "query", format: "json", formatversion: 2, origin: "*", maxage: 86400, smaxage: 86400, ...parametros,
+  });
+  const llamar = () => fetch(`https://${sitio}/w/api.php?${consulta}`, { referrerPolicy: "no-referrer" });
+  let r = await llamar();
+  if (r.status === 429) { // Demasiadas consultas: se reintenta una sola vez, tras la espera que pidan.
+    const segundos = Math.min(Number(r.headers.get("Retry-After")) || 10, 30);
+    await new Promise((listo) => setTimeout(listo, segundos * 1000));
+    r = await llamar();
+  }
+  if (!r.ok) throw new Error(`Wikipedia respondió ${r.status}`);
+  const json = await r.json();
+  if (json.error) throw new Error(json.error.info);
+  return (json.query?.pages ?? []).sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
+}
+
+const DETALLES = {
+  prop: "imageinfo", iiprop: "url|extmetadata", iiurlwidth: 960, iiextmetadatafilter: "Artist|LicenseShortName",
+};
+
+function leerFoto(pagina) {
+  const info = pagina?.imageinfo?.[0];
+  if (!info) return null;
+  const texto = (campo) => {
+    const html = info.extmetadata?.[campo]?.value ?? "";
+    const limpio = new DOMParser().parseFromString(html, "text/html").body.textContent;
+    return limpio.replace(/\s+/g, " ").trim().slice(0, 80);
+  };
+  return {
+    url: info.thumburl ?? info.url,
+    pagina: info.descriptionurl,
+    autor: texto("Artist") || "autor no indicado",
+    licencia: texto("LicenseShortName") || "ver licencia",
+  };
+}
+
+// De varias imágenes, una del plato; mejor si su nombre menciona a Perú.
+function elegirFoto(plato, archivos) {
+  const aptas = archivos.filter((a) => /\.(jpe?g|png|webp)$/i.test(a.title) && corresponde(plato, a.title));
+  return leerFoto(aptas.find((a) => /per[uú]/i.test(a.title)) ?? aptas[0]);
+}
+
+async function buscarFoto(plato) {
+  const articulos = await wiki("es.wikipedia.org", {
+    generator: "search", gsrsearch: plato, gsrlimit: 3, prop: "pageimages", piprop: "name", pilicense: "free",
+  });
+  for (const { title, pageimage } of articulos) {
+    const esSuArticulo = corresponde(plato, title) && corresponde(title, plato);
+    if (esSuArticulo && !pageimage) {
+      const imagenes = await wiki("es.wikipedia.org", { generator: "images", titles: title, gimlimit: 50, ...DETALLES });
+      const foto = elegirFoto(plato, imagenes);
+      if (foto) return foto;
+    } else if (
+      // "Arroz con pollo a la chorrera" es otro plato, aunque contenga todas las palabras.
+      pageimage && (esSuArticulo || (corresponde(plato, pageimage) && !corresponde(plato, title)))
+    ) {
+      const [archivo] = await wiki("es.wikipedia.org", { titles: `File:${pageimage}`, ...DETALLES });
+      const foto = leerFoto(archivo);
+      if (foto) return foto;
+    }
+  }
+  return elegirFoto(plato, await wiki("commons.wikimedia.org", {
+    generator: "search", gsrsearch: plato, gsrnamespace: 6, gsrlimit: 20, ...DETALLES,
+  }));
+}
+
+function mostrarFoto(foto) {
+  const visible = Boolean(foto?.url.startsWith("https://"));
+  $("figura").hidden = !visible;
+  $("resumen").classList.toggle("con-foto", visible);
+  if (!visible) {
+    $("foto-plato").removeAttribute("src");
+    return;
+  }
+  $("foto-plato").src = foto.url;
+  $("foto-plato").alt = `${datos.plato} servido`;
+  $("credito").textContent = `${foto.autor}, ${foto.licencia}, Wikimedia Commons`;
+  $("credito").href = foto.pagina;
+}
+$("foto-plato").addEventListener("error", () => mostrarFoto(null));
+
+$("ideas").addEventListener("click", (e) => {
+  if (e.target.tagName !== "BUTTON" || $("boton").disabled) return;
+  $("plato").value = e.target.textContent;
+  $("formulario").requestSubmit();
+});
+
+$("formulario").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const porciones = Number($("porciones").value);
+  $("boton").disabled = true;
+  $("resultado").hidden = true;
+  mostrarFoto(null);
+  try {
+    estado("Armando la lista de ingredientes…");
+    const receta = await pedir("api/receta", { plato: $("plato").value.trim(), porciones });
+    const plato = receta.plato.slice(0, 80);
+    const actual = {
+      plato, porciones,
+      ingredientes: receta.ingredientes,
+      incluidos: receta.ingredientes.map(() => true),
+      activa: TIENDAS[0], tiendas: null, con_fallas: [],
+    };
+    datos = actual;
+    pintarTodo();
+    // La foto es un extra: si falla, la comparación sigue.
+    buscarFoto(plato).then((f) => datos === actual && mostrarFoto(f), (e) => console.warn("Sin foto del plato:", e));
+
+    estado("Comparando precios en 5 supermercados. Puede tardar un minuto…");
+    Object.assign(actual, await pedir("api/comparar", { plato, ingredientes: receta.ingredientes }));
+    actual.activa = ordenar(calcularTotales())[0]?.tienda ?? TIENDAS[0];
+    estado("");
+    pintarTodo();
+  } catch (error) {
+    if (!datos?.tiendas) $("resultado").hidden = true;
+    estado(error instanceof TypeError ? "No hay conexión con el servidor. Intenta otra vez." : error.message, true);
+  } finally {
+    $("boton").disabled = false;
+  }
+});
+</script>
+</body>
+</html>
