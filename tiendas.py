@@ -192,16 +192,24 @@ TIENDAS: dict[str, Buscador] = {
 
 
 async def buscar_todo(consultas: list[str]) -> dict[str, list[list[Producto] | None]]:
-    """Por tienda, los candidatos de cada consulta. None significa que la búsqueda falló."""
+    """Por tienda, los candidatos de cada consulta. None significa que la búsqueda falló.
+
+    Si una tienda rechaza a la app (403 o 429), no se le hacen más consultas en esta búsqueda.
+    """
+    rechazos: set[str] = set()
     limites = {t: asyncio.Semaphore(PETICIONES_POR_TIENDA) for t in TIENDAS}
 
     async with httpx.AsyncClient(timeout=25, follow_redirects=True) as cliente:
 
         async def una(tienda: str, consulta: str) -> list[Producto] | None:
             async with limites[tienda]:
+                if tienda in rechazos:
+                    return None
                 try:
                     encontrados = await TIENDAS[tienda](cliente, consulta)
                 except (httpx.HTTPError, ErrorTienda, ValueError, KeyError, IndexError, TypeError) as e:
+                    if isinstance(e, httpx.HTTPStatusError) and e.response.status_code in (403, 429):
+                        rechazos.add(tienda)
                     print(f"[{tienda}] falló la búsqueda '{consulta}': {e!r}")
                     return None
             return priorizar(encontrados, consulta)

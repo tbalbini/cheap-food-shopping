@@ -184,7 +184,7 @@
 const TIENDAS = ["Plaza Vea", "Wong", "Metro", "Vivanda", "Tottus"];
 const $ = (id) => document.getElementById(id);
 const soles = (n) => "S/\u00a0" + n.toFixed(2);
-// { plato, porciones, ingredientes, incluidos, activa, tiendas, con_fallas }; tiendas es null mientras carga.
+// { plato, porciones, ingredientes, incluidos, activa, tiendas, con_fallas, sin_acceso }; tiendas es null mientras carga.
 let datos = null;
 
 function nodo(etiqueta, texto, clase) {
@@ -252,6 +252,10 @@ function pintarVeredicto(orden) {
   const rinde = rivales.reduce((a, b) => (b.usado < a.usado - 0.005 ? b : a));
   if (rinde !== mejor) partes.push(`Si aprovechas lo que sobra, ${rinde.tienda} rinde más.`);
   if (partes.length) caja.append(nodo("p", partes.join(" ")));
+  if (datos.sin_acceso.length) {
+    const varias = datos.sin_acceso.length > 1;
+    caja.append(nodo("p", `No pudimos consultar ${datos.sin_acceso.join(", ")}, así que no ${varias ? "entran" : "entra"} en la comparación.`, "suave"));
+  }
   if (datos.con_fallas.length) {
     caja.append(nodo("p", `Algunas búsquedas fallaron en ${datos.con_fallas.join(", ")}: puede que sí tengan lo que falta.`, "suave"));
   }
@@ -335,7 +339,7 @@ function pintarFila(ing, i) {
         celda.append(otra);
       }
     } else {
-      celda.append(nodo("span", "No encontrado", "suave"));
+      celda.append(nodo("span", datos.sin_acceso.includes(tienda) ? "No disponible" : "No encontrado", "suave"));
     }
     fila.append(celda);
   });
@@ -351,7 +355,7 @@ function verTienda(tienda) {
 // Lo que cambia al marcar o desmarcar ingredientes.
 function pintarTotales() {
   const totales = datos.tiendas && calcularTotales();
-  const monto = (i) => (!totales ? "Buscando…" : totales[i].hay ? soles(totales[i].total) : "—");
+  const monto = (i) => (!totales ? "Buscando…" : datos.sin_acceso.includes(TIENDAS[i]) ? "No disponible" : totales[i].hay ? soles(totales[i].total) : "—");
 
   const ingrediente = nodo("th", "Ingrediente");
   ingrediente.scope = "col";
@@ -514,7 +518,7 @@ $("formulario").addEventListener("submit", async (e) => {
       plato, porciones,
       ingredientes: receta.ingredientes,
       incluidos: receta.ingredientes.map(() => true),
-      activa: TIENDAS[0], tiendas: null, con_fallas: [],
+      activa: TIENDAS[0], tiendas: null, con_fallas: [], sin_acceso: [],
     };
     datos = actual;
     pintarTodo();

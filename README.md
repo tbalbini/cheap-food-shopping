@@ -76,7 +76,7 @@ sequenceDiagram
     N-->>P: Tienda más barata y lista de compras
 ```
 
-Las recetas ya consultadas y los precios de las últimas 3 horas salen de la caché, sin volver a llamar a Claude ni a las tiendas.
+Las recetas ya consultadas y los precios de las últimas 3 horas salen de la caché, sin volver a llamar a Claude ni a las tiendas. Si alguna tienda falló, los precios se guardan solo 15 minutos.
 
 ### Cómo se elige cada producto
 
@@ -198,6 +198,7 @@ uv run pytest
 - No se cuentan los descuentos que exigen la tarjeta de la tienda.
 - Las cantidades y la selección de productos las propone Claude y pueden tener errores. Revisa la lista antes de comprar.
 - Las fotos de productos se cargan directamente desde cada supermercado. Si no hay una foto del plato que coincida con su nombre, no se muestra ninguna.
+- Una tienda puede rechazar las consultas de la app. En ese caso aparece como «No disponible» y no entra en la comparación. Desde el 24 de diciembre de 2026, Tottus bloquea las que salen de Modal; en una computadora sigue funcionando.
 - Si una tienda cambia su web, la app avisa que sus búsquedas fallaron. El arreglo va en `tiendas.py`.
 
 ## Uso responsable

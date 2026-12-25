@@ -1,3 +1,5 @@
+import time
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -44,10 +46,16 @@ def test_compara_y_guarda_en_cache(busquedas):
     assert busquedas["veces"] == 1
 
 
-def test_no_guarda_resultados_con_fallas(busquedas):
+def test_tienda_sin_acceso_se_reintenta_pronto(busquedas, monkeypatch):
     busquedas["fallar"] = {"Tottus"}
     cliente = TestClient(servidor.crear_app())
-    assert cliente.post("/api/comparar", json=PEDIDO).json()["con_fallas"] == ["Tottus"]
+    r = cliente.post("/api/comparar", json=PEDIDO).json()
+    assert (r["sin_acceso"], r["con_fallas"]) == (["Tottus"], [])
+    cliente.post("/api/comparar", json=PEDIDO)
+    assert busquedas["veces"] == 1
+
+    ahora = time.time()
+    monkeypatch.setattr(servidor.time, "time", lambda: ahora + servidor.VIGENCIA_CON_FALLAS + 1)
     cliente.post("/api/comparar", json=PEDIDO)
     assert busquedas["veces"] == 2
 

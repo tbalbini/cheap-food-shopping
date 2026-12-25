@@ -19,6 +19,8 @@ from tiendas import TIENDAS, buscar_todo
 
 PAGINA = Path(__file__).parent / "web" / "index.html"
 VIGENCIA_PRECIOS = 3 * 3600
+# Si alguna tienda falló, se vuelve a intentar pronto.
+VIGENCIA_CON_FALLAS = 15 * 60
 
 
 class PedidoReceta(BaseModel):
@@ -36,6 +38,8 @@ class Comparacion(BaseModel):
     tiendas: dict[str, list[Compra | None]]
     # Tiendas en las que falló alguna búsqueda: sus faltantes pueden ser un error.
     con_fallas: list[str]
+    # Tiendas en las que fallaron todas: no respondieron o rechazaron a la app.
+    sin_acceso: list[str] = []
 
 
 def crear_app(cache: MutableMapping | None = None, clave: str | None = None) -> FastAPI:
@@ -78,22 +82,27 @@ def crear_app(cache: MutableMapping | None = None, clave: str | None = None) -> 
     def comparar(pedido: PedidoComparar) -> Comparacion:
         llave = "precios-v2:" + pedido.model_dump_json()
         guardada = memoria.get(llave)
-        if guardada and time.time() - guardada["hora"] < VIGENCIA_PRECIOS:
-            return Comparacion.model_validate(guardada["datos"])
+        if guardada:
+            anterior = Comparacion.model_validate(guardada["datos"])
+            fallo = anterior.con_fallas or anterior.sin_acceso
+            if time.time() - guardada["hora"] < (VIGENCIA_CON_FALLAS if fallo else VIGENCIA_PRECIOS):
+                return anterior
 
         candidatos = asyncio.run(buscar_todo([i.busqueda for i in pedido.ingredientes]))
         try:
             validos = cocina.elegir_validos(pedido.plato, pedido.ingredientes, candidatos)
         except cocina.ErrorClaude as e:
             raise HTTPException(502, str(e)) from e
+        sin_acceso = [t for t in TIENDAS if all(c is None for c in candidatos[t])]
         resultado = Comparacion(
             tiendas={
                 t: [mejor_compra(ing, validos[t][i]) for i, ing in enumerate(pedido.ingredientes)]
                 for t in TIENDAS
             },
-            con_fallas=[t for t in TIENDAS if None in candidatos[t]],
+            con_fallas=[t for t in TIENDAS if None in candidatos[t] and t not in sin_acceso],
+            sin_acceso=sin_acceso,
         )
-        if not resultado.con_fallas:
+        if len(sin_acceso) < len(TIENDAS):
             memoria[llave] = {"hora": time.time(), "datos": resultado.model_dump()}
         return resultado
 
