@@ -1,7 +1,7 @@
 [project]
 name = "cheaper-delivery"
 version = "0.1.0"
-description = "Compara cuánto cuesta cocinar un plato en cinco supermercados de Perú"
+description = "Compara cuánto cuesta cocinar un plato en cuatro supermercados de Perú"
 requires-python = ">=3.12"
 dependencies = [
     "anthropic>=2.25.0",

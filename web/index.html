@@ -130,7 +130,7 @@
 <body>
 <main>
   <h1>¿Dónde cocino más barato?</h1>
-  <p class="bajada">Escribe un plato y te decimos qué comprar y cuánto cuesta en Plaza Vea, Wong, Metro, Vivanda y Tottus.</p>
+  <p class="bajada">Escribe un plato y te decimos qué comprar y cuánto cuesta en Plaza Vea, Wong, Metro y Vivanda.</p>
 
   <form id="formulario">
     <label class="campo plato">Plato
@@ -181,7 +181,7 @@
 </main>
 
 <script>
-const TIENDAS = ["Plaza Vea", "Wong", "Metro", "Vivanda", "Tottus"];
+const TIENDAS = ["Plaza Vea", "Wong", "Metro", "Vivanda"];
 const $ = (id) => document.getElementById(id);
 const soles = (n) => "S/\u00a0" + n.toFixed(2);
 // { plato, porciones, ingredientes, incluidos, activa, tiendas, con_fallas, sin_acceso }; tiendas es null mientras carga.
@@ -525,7 +525,7 @@ $("formulario").addEventListener("submit", async (e) => {
     // La foto es un extra: si falla, la comparación sigue.
     buscarFoto(plato).then((f) => datos === actual && mostrarFoto(f), (e) => console.warn("Sin foto del plato:", e));
 
-    estado("Comparando precios en 5 supermercados. Puede tardar un minuto…");
+    estado("Comparando precios en 4 supermercados. Puede tardar un minuto…");
     Object.assign(actual, await pedir("api/comparar", { plato, ingredientes: receta.ingredientes }));
     actual.activa = ordenar(calcularTotales())[0]?.tienda ?? TIENDAS[0];
     estado("");

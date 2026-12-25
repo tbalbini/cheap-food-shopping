@@ -1,7 +1,7 @@
 import pytest
 
 from comparador import Ingrediente, contenido, mejor_compra
-from tiendas import Producto, leer_tottus, leer_vtex, priorizar
+from tiendas import Producto, leer_vtex, priorizar
 
 
 def envase(nombre, precio=1.0):
@@ -26,7 +26,7 @@ def ingrediente(cantidad, unidad="g"):
         ("Sillao Kikko 0,5 Lt", "ml", 500),
         ("Huevos Pardos 15un", "un", 15),
         ("Huevos La Calera Bandeja 30 Unidades", "un", 30),
-        ("Cebollita China Tottus (Unidad)", "g", None),
+        ("Cebollita China (Unidad)", "g", None),
         ("Huevos Pardos 1kg", "un", None),
         ("Arroz 100 granos", "g", None),
     ],
@@ -80,14 +80,3 @@ def test_vtex_descarta_agotados():
     productos = leer_vtex([item(0), item(3)])
     assert len(productos) == 1
     assert productos[0].por_peso and productos[0].paso_kg == 0.35
-
-
-def test_tottus_ignora_precio_con_tarjeta_y_precio_tachado():
-    html = """<script id="__NEXT_DATA__" type="application/json">{"props":{"pageProps":{"results":[
-      {"displayName":"Arroz","url":"https://x","measurements":{"format":"Bolsa 5 kg","unit":"UN"},"prices":[
-        {"type":"cmrPrice","crossed":false,"price":["20"]},
-        {"type":"internetPrice","crossed":false,"price":["1,024.50"]},
-        {"type":"normalPrice","crossed":true,"price":["10"]}]}]}}}</script>"""
-    (arroz,) = leer_tottus(html)
-    assert arroz.precio == 1024.5
-    assert arroz.nombre == "Arroz (Bolsa 5 kg)"

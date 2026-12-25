@@ -1,8 +1,8 @@
 # ¿Dónde cocino más barato?
 
-Escribes un plato, como «lomo saltado», y la app arma la lista de ingredientes, busca sus precios en cinco supermercados de Perú y te dice dónde te sale más barato comprarlos.
+Escribes un plato, como «lomo saltado», y la app arma la lista de ingredientes, busca sus precios en cuatro supermercados de Perú y te dice dónde te sale más barato comprarlos.
 
-Compara **Plaza Vea, Wong, Metro, Vivanda y Tottus**.
+Compara **Plaza Vea, Wong, Metro y Vivanda**.
 
 ![Resultado para un ceviche de cuatro porciones: Plaza Vea es la tienda más barata con la lista completa, con S/ 67.36](docs/escritorio.jpg)
 
@@ -32,7 +32,7 @@ flowchart TD
     S["<b>Servidor FastAPI en Modal</b><br/>app.py y servidor.py"]
     D[("<b>Caché</b><br/>modal.Dict")]
     C["<b>Claude</b><br/>cocina.py"]
-    T["<b>5 supermercados</b><br/>tiendas.py"]
+    T["<b>4 supermercados</b><br/>tiendas.py"]
 
     U -->|"foto del plato"| F
     U -->|"plato y porciones"| S
@@ -41,7 +41,7 @@ flowchart TD
     S -->|"buscar productos<br/>y precios"| T
 ```
 
-Los precios de Plaza Vea, Wong y Metro salen de la API de catálogo de VTEX, la plataforma que usan sus webs. Los de Vivanda y Tottus se leen de sus páginas de búsqueda. La API key y la contraseña se guardan en un Secret de Modal, fuera del código.
+Los precios de Plaza Vea, Wong y Metro salen de la API de catálogo de VTEX, la plataforma que usan sus webs. Los de Vivanda se leen de su página de búsqueda. La API key y la contraseña se guardan en un Secret de Modal, fuera del código.
 
 Las fotos de productos las carga el navegador directamente desde cada supermercado. La foto del plato también se pide desde ahí, porque Wikipedia rechazó las consultas hechas desde Modal.
 
@@ -198,7 +198,7 @@ uv run pytest
 - No se cuentan los descuentos que exigen la tarjeta de la tienda.
 - Las cantidades y la selección de productos las propone Claude y pueden tener errores. Revisa la lista antes de comprar.
 - Las fotos de productos se cargan directamente desde cada supermercado. Si no hay una foto del plato que coincida con su nombre, no se muestra ninguna.
-- Una tienda puede rechazar las consultas de la app. En ese caso aparece como «No disponible» y no entra en la comparación. Desde el 24 de diciembre de 2026, Tottus bloquea las que salen de Modal; en una computadora sigue funcionando.
+- Una tienda puede rechazar las consultas de la app. En ese caso aparece como «No disponible» y no entra en la comparación.
 - Si una tienda cambia su web, la app avisa que sus búsquedas fallaron. El arreglo va en `tiendas.py`.
 
 ## Uso responsable
@@ -207,7 +207,7 @@ Es un proyecto personal, sin relación con los supermercados. Consulta solo pág
 
 ## Referencias
 
-- **Tiendas:** [Plaza Vea](https://www.plazavea.com.pe), [Wong](https://www.wong.pe), [Metro](https://www.metro.pe), [Vivanda](https://www.vivanda.com.pe) y [Tottus](https://www.tottus.com.pe).
+- **Tiendas:** [Plaza Vea](https://www.plazavea.com.pe), [Wong](https://www.wong.pe), [Metro](https://www.metro.pe) y [Vivanda](https://www.vivanda.com.pe).
 - **Tecnología:** [Claude](https://platform.claude.com/docs), [Modal](https://modal.com/docs), [FastAPI](https://fastapi.tiangolo.com), [HTTPX](https://www.python-httpx.org) y [uv](https://docs.astral.sh/uv/).
 - **Fotos de platos:** [Wikipedia](https://es.wikipedia.org) y [Wikimedia Commons](https://commons.wikimedia.org), mediante la [API de MediaWiki](https://www.mediawiki.org/wiki/API:Main_page).
 - **Tipografía:** [Bricolage Grotesque](https://fonts.google.com/specimen/Bricolage+Grotesque).

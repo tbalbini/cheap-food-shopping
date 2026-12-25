@@ -134,52 +134,6 @@ async def _buscar_vivanda(cliente: httpx.AsyncClient, consulta: str) -> list[Pro
     return leer_vivanda(r.text)
 
 
-# --- Tottus ---
-
-
-# El mismo tamaño que usa su página de resultados.
-MINIATURA_TOTTUS = "/width=240,height=240,quality=70,format=webp,fit=pad"
-
-
-def leer_tottus(html: str) -> list[Producto]:
-    m = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', html, re.S)
-    if not m:
-        raise ErrorTienda("Tottus cambió el formato de su página")
-    resultados = json.loads(m[1])["props"]["pageProps"].get("results") or []
-    productos = []
-    for p in resultados:
-        # Se ignora cmrPrice: exige pagar con la tarjeta de la tienda.
-        precios = [
-            float(x["price"][0].replace(",", ""))
-            for x in p["prices"]
-            if not x["crossed"] and x["type"] != "cmrPrice"
-        ]
-        if not precios:
-            continue
-        medidas = p.get("measurements") or {}
-        por_peso = medidas.get("unit") == "KG"
-        nombre, formato = p["displayName"], medidas.get("format") or ""
-        if formato and normalizar(formato) not in normalizar(nombre):
-            nombre = f"{nombre} ({formato})"
-        productos.append(
-            Producto(
-                nombre=nombre,
-                precio=min(precios),
-                por_peso=por_peso,
-                paso_kg=(medidas.get("minSaleQty") or 1) if por_peso else 0,
-                url=p["url"],
-                imagen=(p.get("mediaUrls") or [""])[0].replace("/public", MINIATURA_TOTTUS),
-            )
-        )
-    return productos
-
-
-async def _buscar_tottus(cliente: httpx.AsyncClient, consulta: str) -> list[Producto]:
-    r = await cliente.get("https://www.tottus.com.pe/tottus-pe/buscar", params={"Ntt": consulta})
-    r.raise_for_status()
-    return leer_tottus(r.text)
-
-
 Buscador = Callable[[httpx.AsyncClient, str], Awaitable[list[Producto]]]
 
 TIENDAS: dict[str, Buscador] = {
@@ -187,7 +141,6 @@ TIENDAS: dict[str, Buscador] = {
     "Wong": _buscador_vtex("www.wong.pe"),
     "Metro": _buscador_vtex("www.metro.pe"),
     "Vivanda": _buscar_vivanda,
-    "Tottus": _buscar_tottus,
 }
 
 

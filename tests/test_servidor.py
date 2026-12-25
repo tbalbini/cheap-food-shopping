@@ -14,7 +14,7 @@ PEDIDO = {"plato": "arroz", "ingredientes": [ARROZ.model_dump()]}
 
 @pytest.fixture
 def busquedas(monkeypatch):
-    """Reemplaza tiendas y Claude; Tottus falla siempre que `fallar` lo contenga."""
+    """Reemplaza tiendas y Claude; fallan las tiendas que estén en `fallar`."""
     control = {"veces": 0, "fallar": set()}
 
     async def buscar(consultas):
@@ -41,16 +41,16 @@ def test_compara_y_guarda_en_cache(busquedas):
     cliente = TestClient(servidor.crear_app())
     r = cliente.post("/api/comparar", json=PEDIDO).json()
     assert r["tiendas"]["Plaza Vea"][0]["costo"] == 4.5
-    assert r["tiendas"]["Tottus"] == [None]  # Claude no validó su producto
+    assert r["tiendas"]["Vivanda"] == [None]  # Claude no validó su producto
     assert cliente.post("/api/comparar", json=PEDIDO).json() == r
     assert busquedas["veces"] == 1
 
 
 def test_tienda_sin_acceso_se_reintenta_pronto(busquedas, monkeypatch):
-    busquedas["fallar"] = {"Tottus"}
+    busquedas["fallar"] = {"Vivanda"}
     cliente = TestClient(servidor.crear_app())
     r = cliente.post("/api/comparar", json=PEDIDO).json()
-    assert (r["sin_acceso"], r["con_fallas"]) == (["Tottus"], [])
+    assert (r["sin_acceso"], r["con_fallas"]) == (["Vivanda"], [])
     cliente.post("/api/comparar", json=PEDIDO)
     assert busquedas["veces"] == 1
 
