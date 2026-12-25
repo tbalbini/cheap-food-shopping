@@ -106,6 +106,47 @@ Por ejemplo, si la receta pide 600 g y el envase trae 500 g, se cuentan dos enva
 | [`app.py`](app.py) | Configuración de Modal |
 | [`tests/`](tests) | Pruebas automáticas |
 
+## Usarlo en tu computadora
+
+Necesitas una API key de la [consola de Anthropic](https://platform.claude.com) con saldo. No hace falta una cuenta de Modal.
+
+1. Instala [uv](https://docs.astral.sh/uv/), que se encarga de Python y de las dependencias. Después, cierra y vuelve a abrir la terminal.
+
+   En Mac o Linux:
+
+   ```bash
+   curl -LsSf https://astral.sh/uv/install.sh | sh
+   ```
+
+   En Windows, desde PowerShell:
+
+   ```powershell
+   powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+   ```
+
+2. Descarga el proyecto:
+
+   ```bash
+   git clone https://github.com/tbalbini/cheap-food-shopping.git
+   cd cheap-food-shopping
+   ```
+
+   Si no tienes git, usa **Code → Download ZIP** en GitHub, descomprime el archivo y abre la terminal en esa carpeta.
+
+3. Crea en esa carpeta un archivo llamado `.env` con tu API key. Git lo ignora, así que no se sube por accidente:
+
+   ```
+   ANTHROPIC_API_KEY=tu-clave
+   ```
+
+4. Inicia la app y abre http://localhost:8000. Se cierra con Ctrl+C:
+
+   ```bash
+   uv run --env-file .env uvicorn servidor:app
+   ```
+
+Cada búsqueda nueva consume saldo de tu API key. En tu computadora la app no pide contraseña, y las recetas y los precios guardados se borran al cerrarla.
+
 ## Publicarlo en Modal
 
 Necesitas [uv](https://docs.astral.sh/uv/), una cuenta en [Modal](https://modal.com) y una API key de la [consola de Anthropic](https://platform.claude.com). Cada búsqueda nueva consume saldo de esa API key.
@@ -143,17 +184,9 @@ Al abrir la página, el navegador pide usuario y contraseña: el usuario puede s
 
 Para retirarla de internet: `uv run modal app stop cheaper-delivery`.
 
-## Usarlo en tu computadora
+## Pruebas
 
-Con `ANTHROPIC_API_KEY` definida en tu terminal:
-
-```bash
-uv run uvicorn servidor:app --reload
-```
-
-Abre http://localhost:8000. Sin `APP_PASSWORD`, no pide contraseña.
-
-Para correr las pruebas, que no usan internet ni la API key:
+No usan internet ni la API key:
 
 ```bash
 uv run pytest
